@@ -100,6 +100,22 @@
         btn.textContent = "×";
         btn.onclick = () => deleteTask(t.id);
         li.appendChild(btn);
+
+        // === НОВАЯ КНОПКА НЕЙРОСЕТИ ===
+        const ai = document.createElement("button");
+        ai.textContent = "Придумать описание";
+        ai.style.marginLeft = "10px";
+        ai.onclick = async () => {
+          ai.disabled = true;
+          try {
+            await describeTask(t.title, li);
+          } finally {
+            ai.disabled = false;
+          }
+        };
+        li.appendChild(ai);
+        // ==============================
+
         list.appendChild(li);
       }
     }
@@ -139,6 +155,42 @@
       const data = await response.json();
       document.getElementById("echoResult").textContent = JSON.stringify(data);
     }
+
+    // === НОВАЯ ФУНКЦИЯ ДЛЯ ОПИСАНИЯ ===
+    async function describeTask(title, li) {
+      let out = li.querySelector(".ai-description");
+
+      if (!out) {
+        out = document.createElement("p");
+        out.className = "ai-description";
+        out.style.fontSize = "14px";
+        out.style.color = "#555";
+        out.style.marginTop = "5px";
+        li.appendChild(out);
+      }
+
+      out.textContent = "Создаю описание...";
+
+      try {
+        const resp = await fetch(BACKEND_URL + "/describe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product: title })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          out.textContent = data.error || "Ошибка сервера";
+          return;
+        }
+
+        out.textContent = data.description;
+      } catch (e) {
+        out.textContent = "Сервер не ответил";
+      }
+    }
+    // ==================================
 
     showApp(); // если уже входили раньше — сразу показываем задачи
   </script>
